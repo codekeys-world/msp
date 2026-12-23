@@ -71,6 +71,7 @@ export class CasSociaux implements OnInit {
     }
     this.listSubscription?.unsubscribe();
     this.isLoading.set(true);
+    this.pageResponse.set(null);
     this.errorMessage.set(null);
     this.listSubscription = this.service.list(this.page(), this.size, this.activeSearchTerm)
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading.set(false)))
@@ -157,17 +158,18 @@ export class CasSociaux implements OnInit {
     if (casSocial.typeBeneficiaire === 'PERSONNE_DESIGNEE') {
       return `${casSocial.prenomBeneficiaire ?? ''} ${casSocial.nomBeneficiaire ?? ''} · ${casSocial.telephoneBeneficiaire ?? ''}`.trim();
     }
-    return casSocial.typeBeneficiaire === 'PARENTS' ? 'Parents de l’adhérent' : 'Adhérent';
+    return casSocial.typeBeneficiaire === 'PARENTS' ? 'Parents de l’adhérent'
+      : casSocial.typeBeneficiaire === 'ADHERENT' ? 'Adhérent' : 'Bénéficiaire non renseigné';
   }
 
   prestationLabel(casSocial: CasSocialResponse): string {
     if (casSocial.statutPrestation === 'NON_ELIGIBLE') return 'Non éligible';
     if (casSocial.statutPrestation === 'REMBOURSEMENT_COTISATIONS') {
-      return casSocial.montantRemboursement === null
+      return casSocial.montantRemboursement == null
         ? 'Remboursement des cotisations'
         : `Remboursement : ${casSocial.montantRemboursement.toLocaleString('fr-FR')} FCFA`;
     }
-    return casSocial.montantPrestation === null
+    return casSocial.montantPrestation == null
       ? 'À définir'
       : `${casSocial.montantPrestation.toLocaleString('fr-FR')} FCFA`;
   }

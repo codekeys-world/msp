@@ -1,3 +1,5 @@
+import {map} from 'rxjs';
+import {requirePageResponse} from '../../../shared/utils/api-data';
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
@@ -13,7 +15,7 @@ export class FraisDeGestionService {
   lister(page = 0, size = 8, terme = ''): Observable<AppResponse<FraisDeGestionPage>> {
     return this.http.get<AppResponse<FraisDeGestionPage>>(
       `${this.baseUrl}?page=${page}&size=${size}&q=${encodeURIComponent(terme)}`
-    );
+    ).pipe(map(requirePageResponse));
   }
 
   listerOptions(): Observable<AppResponse<FraisDeGestionResponse[]>> {

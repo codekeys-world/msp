@@ -34,6 +34,13 @@ export class SituationEncaissementComponent implements OnInit {
 
   charger(): void {
     this.requestSubscription?.unsubscribe();
+    this.situation = [];
+    if (!Number.isInteger(this.annee) || this.annee < 1 || this.annee > 9998) {
+      this.loading = false;
+      this.errorMessage = 'Saisissez une année valide entre 1 et 9998.';
+      this.changeDetector.markForCheck();
+      return;
+    }
     this.loading = true;
     this.errorMessage = '';
     this.changeDetector.markForCheck();
@@ -66,7 +73,7 @@ export class SituationEncaissementComponent implements OnInit {
 
   /** Total général de tous les encaissements de l'année */
   get totalGeneral(): number {
-    return this.situation.reduce((sum, s) => sum + (s.montantTotal || 0), 0);
+    return this.situation.reduce((sum, s) => sum + s.montantTotal, 0);
   }
 
   /** Regrouper par mois pour les totaux de mois */
@@ -74,7 +81,7 @@ export class SituationEncaissementComponent implements OnInit {
     const map = new Map<number, number>();
     const moisLabels = new Map<number, string>();
     for (const s of this.situation) {
-      map.set(s.mois, (map.get(s.mois) || 0) + (s.montantTotal || 0));
+      map.set(s.mois, (map.get(s.mois) ?? 0) + s.montantTotal);
       moisLabels.set(s.mois, s.libelleMois);
     }
     return Array.from(map.entries())

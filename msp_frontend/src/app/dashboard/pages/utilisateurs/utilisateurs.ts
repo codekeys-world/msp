@@ -63,6 +63,7 @@ export class Utilisateurs implements OnInit {
   loadUtilisateurs(): void {
     this.listSubscription?.unsubscribe();
     this.isLoading.set(true);
+    this.utilisateurs.set(null);
     this.errorMessage.set(null);
     this.listSubscription = this.service.listerUtilisateurs(this.page(), this.size)
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading.set(false)))

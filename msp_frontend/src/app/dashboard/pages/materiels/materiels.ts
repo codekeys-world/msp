@@ -71,6 +71,7 @@ export class Materiels implements OnInit {
 
     this.listSubscription?.unsubscribe();
     this.isLoading.set(true);
+    this.pageResponse.set(null);
     this.errorMessage.set(null);
     this.listSubscription = this.service.lister(this.page(), 8, this.activeSearchTerm())
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading.set(false))).subscribe({

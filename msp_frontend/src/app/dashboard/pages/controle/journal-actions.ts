@@ -27,6 +27,7 @@ export class JournalActions implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly pageResponse = signal<AppResponse<JournalActionPage> | null>(null);
   readonly stats = signal<JournalActionStatistiques | null>(null);
+  readonly statsError = signal<string | null>(null);
 
   readonly searchTerm = signal('');
   readonly selectedModule = signal('');
@@ -88,6 +89,7 @@ export class JournalActions implements OnInit {
 
     this.listSubscription?.unsubscribe();
     this.isLoading.set(true);
+    this.pageResponse.set(null);
     this.errorMessage.set(null);
 
     const {dateDebut, dateFin} = this.calculerDatesFiltre();
@@ -112,13 +114,20 @@ export class JournalActions implements OnInit {
   }
 
   loadStats(): void {
-    if (!this.canView) return;
+    if (!this.canView || this.isLoadingStats()) return;
     this.isLoadingStats.set(true);
+    this.stats.set(null);
+    this.statsError.set(null);
     this.service.getStatistiques()
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoadingStats.set(false)))
       .subscribe({
-        next: response => this.stats.set(response.donnees.resultat),
-        error: err => console.warn("Erreur chargement des statistiques", err)
+        next: response => {
+          const data = response?.donnees?.resultat;
+          if (data && ['totalActions', 'actionsAujourdhui', 'totalUtilisateursDistincts', 'totalSucces', 'totalEchecs']
+            .every(key => Number.isSafeInteger(data[key as keyof JournalActionStatistiques]) && data[key as keyof JournalActionStatistiques] >= 0)) this.stats.set(data);
+          else this.statsError.set('Les statistiques du journal reçues du serveur sont incomplètes.');
+        },
+        error: () => this.statsError.set('Impossible de charger les statistiques du journal.')
       });
   }
 
@@ -208,9 +217,9 @@ export class JournalActions implements OnInit {
 
   getClientIcon(client: string): string {
     const c = (client || '').toLowerCase();
+    if (c.includes('edge') || c.includes('edg/')) return 'bi-browser-edge text-primary';
     if (c.includes('chrome')) return 'bi-browser-chrome text-warning';
     if (c.includes('firefox')) return 'bi-browser-firefox text-danger';
-    if (c.includes('edge')) return 'bi-browser-edge text-primary';
     if (c.includes('safari')) return 'bi-compass text-info';
     if (c.includes('postman') || c.includes('curl')) return 'bi-terminal text-secondary';
     if (c.includes('android') || c.includes('ios')) return 'bi-phone text-success';
@@ -234,18 +243,18 @@ export class JournalActions implements OnInit {
   private calculerDatesFiltre(): {dateDebut: string; dateFin: string} {
     const range = this.selectedDateRange();
     const today = new Date();
-    const formatDate = (d: Date) => d.toISOString().split('T')[0];
+    const formatDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
     if (range === 'today') {
       const todayStr = formatDate(today);
       return {dateDebut: todayStr, dateFin: todayStr};
     } else if (range === '7days') {
       const start = new Date();
-      start.setDate(today.getDate() - 7);
+      start.setDate(today.getDate() - 6);
       return {dateDebut: formatDate(start), dateFin: formatDate(today)};
     } else if (range === '30days') {
       const start = new Date();
-      start.setDate(today.getDate() - 30);
+      start.setDate(today.getDate() - 29);
       return {dateDebut: formatDate(start), dateFin: formatDate(today)};
     }
     return {dateDebut: '', dateFin: ''};

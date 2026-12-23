@@ -16,7 +16,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
       <div>
         <h2 id="encaissements-list-title">Encaissements enregistrés</h2>
-        <p>{{ pageResponse()?.donnees?.resultat?.totalElements ?? 0 }} encaissement(s)</p>
+        <p>{{ pageResponse()?.donnees?.resultat?.totalElements ?? '—' }} encaissement(s)</p>
       </div>
       @if (totalPages > 0) {
         <span class="badge rounded-pill text-bg-success">Page {{ page() + 1 }} / {{ totalPages }}</span>
@@ -26,7 +26,7 @@
     @if (canList) {
       <form class="encaissements-search input-group mb-4" role="search"
             (submit)="$event.preventDefault(); submitSearch()">
-        <label for="encaissement-search" class="visually-hidden">Rechercher un encaissement</label>
+        <label class="visually-hidden" for="encaissement-search">Rechercher un encaissement</label>
         <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
         <input id="encaissement-search" class="form-control" type="search" [value]="searchTerm()"
                (input)="onSearchInput($event)" placeholder="Type, date, montant ou observation…">

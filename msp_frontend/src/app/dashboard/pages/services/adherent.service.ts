@@ -1,9 +1,11 @@
+import {map} from 'rxjs';
+import {requireArrayResponse, requirePageResponse} from '../../../shared/utils/api-data';
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {environment} from '../../../../environments/environment';
 import {AppResponse} from '../../../app-response';
-import {AdherentStatistiques, PageResponse, PersonneFamille, UtilisateurDetail} from '../models/utilisateur-detail';
+import {AdherentStatistiques, PageResponse, PersonneFamille, UtilisateurDetail, UtilisateurExport} from '../models/utilisateur-detail';
 
 @Injectable({providedIn: 'root'})
 export class AdherentService {
@@ -21,7 +23,7 @@ export class AdherentService {
   listAdherents(page = 0, size = 8, searchTerm = ''): Observable<AppResponse<PageResponse<UtilisateurDetail>>> {
     return this.http.get<AppResponse<PageResponse<UtilisateurDetail>>>(
       `${this.baseUrl}?page=${page}&size=${size}&q=${encodeURIComponent(searchTerm)}`
-    );
+    ).pipe(map(requirePageResponse));
   }
 
   getStatistiques(): Observable<AppResponse<AdherentStatistiques>> {
@@ -86,7 +88,7 @@ export class AdherentService {
     return this.http.delete<AppResponse<boolean>>(`${this.baseUrl}/${encodeURIComponent(slug)}`);
   }
 
-  exportAdherents(): Observable<AppResponse<UtilisateurDetail[]>> {
-    return this.http.get<AppResponse<UtilisateurDetail[]>>(`${this.baseUrl}/exporter`);
+  exportAdherents(): Observable<AppResponse<UtilisateurExport[]>> {
+    return this.http.get<AppResponse<UtilisateurExport[]>>(`${this.baseUrl}/exporter`).pipe(map(requireArrayResponse));
   }
 }

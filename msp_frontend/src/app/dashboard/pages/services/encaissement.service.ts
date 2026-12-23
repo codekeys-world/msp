@@ -1,3 +1,5 @@
+import {map} from 'rxjs';
+import {requirePageResponse, requireFinancialReport} from '../../../shared/utils/api-data';
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
@@ -14,7 +16,7 @@ export class EncaissementService {
   list(page = 0, size = 8, searchTerm = ''): Observable<AppResponse<EncaissementPage>> {
     return this.http.get<AppResponse<EncaissementPage>>(
       `${this.baseUrl}?page=${page}&size=${size}&q=${encodeURIComponent(searchTerm)}`
-    );
+    ).pipe(map(requirePageResponse));
   }
 
   get(slug: string, inclureJustificatif = true): Observable<AppResponse<EncaissementResponse>> {
@@ -36,6 +38,6 @@ export class EncaissementService {
   }
 
   situation(annee: number): Observable<AppResponse<EncaissementSituation[]>> {
-    return this.http.get<AppResponse<EncaissementSituation[]>>(`${this.baseUrl}/situation/${annee}`);
+    return this.http.get<AppResponse<EncaissementSituation[]>>(`${this.baseUrl}/situation/${annee}`).pipe(map(requireFinancialReport));
   }
 }

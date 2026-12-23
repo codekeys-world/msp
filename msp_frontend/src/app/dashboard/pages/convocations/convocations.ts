@@ -70,6 +70,7 @@ export class Convocations implements OnInit {
     }
     this.listSubscription?.unsubscribe();
     this.isLoading.set(true);
+    this.pageResponse.set(null);
     this.errorMessage.set(null);
     this.listSubscription = this.service.list(this.page(), this.size, this.activeSearchTerm)
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading.set(false)))

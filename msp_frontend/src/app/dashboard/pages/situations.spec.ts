@@ -65,8 +65,9 @@ function reportTests<T extends {annee: number; changerAnnee(): void; loading: bo
 
     it('loads the selected year once and ignores the previous response', async () => {
       const {fixture, first, second, situation} = await setup();
-      const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-      select.selectedIndex = 1;
+      const select = fixture.nativeElement.querySelector('#annee-select') as HTMLInputElement;
+      select.value = '2025';
+      select.dispatchEvent(new Event('input'));
       select.dispatchEvent(new Event('change'));
       await fixture.whenStable();
       expect(situation).toHaveBeenCalledTimes(2);
@@ -79,6 +80,20 @@ function reportTests<T extends {annee: number; changerAnnee(): void; loading: bo
       await fixture.whenStable();
       expect(fixture.nativeElement.textContent).toContain('Nouveau rapport');
       expect(fixture.nativeElement.textContent).not.toContain('Ancien rapport');
+    });
+
+    it('clears the previous report when loading another year fails', async () => {
+      const {fixture, first, second} = await setup();
+      first.next(response());
+      first.complete();
+      await fixture.whenStable();
+      fixture.componentInstance.annee = 2025;
+      fixture.componentInstance.changerAnnee();
+      second.error(new Error('Serveur indisponible'));
+      await fixture.whenStable();
+      expect(fixture.nativeElement.textContent).not.toContain('Rapport test');
+      expect(fixture.nativeElement.querySelector('tfoot')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.alert-danger')).not.toBeNull();
     });
   });
 }

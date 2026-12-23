@@ -35,7 +35,7 @@ export class FraisDeGestionComponent implements OnInit {
     terme = '';
     private termeActif = '';
     totalPages = 0;
-    totalElements = 0;
+    totalElements: number | null = null;
     premierePage = true;
     dernierePage = false;
     errorMessage = '';
@@ -63,6 +63,9 @@ export class FraisDeGestionComponent implements OnInit {
     charger(): void {
         this.listSubscription?.unsubscribe();
         this.loading = true;
+        this.fraisDeGestions = [];
+        this.totalElements = null;
+        this.totalPages = 0;
         this.errorMessage = '';
         this.changeDetector.markForCheck();
         this.listSubscription = this.fraisDeGestionService.lister(this.page, this.size, this.termeActif)

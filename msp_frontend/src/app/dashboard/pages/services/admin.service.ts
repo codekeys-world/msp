@@ -1,3 +1,5 @@
+import {map} from 'rxjs';
+import {requirePageResponse} from '../../../shared/utils/api-data';
 import {HttpParams} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
@@ -14,7 +16,7 @@ export class AdminService {
   listerUtilisateurs(page = 0, size = 20): Observable<AppResponse<PageResponse<UtilisateurDetail>>> {
     return this.http.get<AppResponse<PageResponse<UtilisateurDetail>>>(
       `${this.baseUrl}/utilisateurs?page=${page}&size=${size}`
-    );
+    ).pipe(map(requirePageResponse));
   }
 
   modifierStatutUtilisateur(slug: string, enabled: boolean): Observable<AppResponse<UtilisateurDetail>> {

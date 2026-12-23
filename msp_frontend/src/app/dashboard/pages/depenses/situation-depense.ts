@@ -34,6 +34,13 @@ export class SituationDepenseComponent implements OnInit {
 
   charger(): void {
     this.requestSubscription?.unsubscribe();
+    this.situation = [];
+    if (!Number.isInteger(this.annee) || this.annee < 1 || this.annee > 9998) {
+      this.loading = false;
+      this.errorMessage = 'Saisissez une année valide entre 1 et 9998.';
+      this.changeDetector.markForCheck();
+      return;
+    }
     this.loading = true;
     this.errorMessage = '';
     this.changeDetector.markForCheck();
@@ -66,7 +73,7 @@ export class SituationDepenseComponent implements OnInit {
 
   /** Total général de toutes les dépenses de l'année */
   get totalGeneral(): number {
-    return this.situation.reduce((sum, s) => sum + (s.montantTotal || 0), 0);
+    return this.situation.reduce((sum, s) => sum + s.montantTotal, 0);
   }
 
   /** Totaux par statut */
@@ -74,8 +81,8 @@ export class SituationDepenseComponent implements OnInit {
     const map = new Map<string, { total: number; nombre: number }>();
     for (const s of this.situation) {
       const entry = map.get(s.statut) || { total: 0, nombre: 0 };
-      entry.total += (s.montantTotal || 0);
-      entry.nombre += (s.nombre || 0);
+      entry.total += s.montantTotal;
+      entry.nombre += s.nombre;
       map.set(s.statut, entry);
     }
     return Array.from(map.entries()).map(([statut, data]) => ({
@@ -92,7 +99,7 @@ export class SituationDepenseComponent implements OnInit {
     const map = new Map<number, number>();
     const moisLabels = new Map<number, string>();
     for (const s of this.situation) {
-      map.set(s.mois, (map.get(s.mois) || 0) + (s.montantTotal || 0));
+      map.set(s.mois, (map.get(s.mois) ?? 0) + s.montantTotal);
       moisLabels.set(s.mois, s.libelleMois);
     }
     return Array.from(map.entries())
@@ -115,7 +122,7 @@ export class SituationDepenseComponent implements OnInit {
   telecharger(): void {
     if (this.loading || this.situation.length === 0) return;
     const rows: (string | number)[][] = [
-      ['Situation des décaissements', this.annee],
+      ['Situation des dépenses (tous statuts)', this.annee],
       [],
       ['Mois', 'Libellé', 'Statut', 'Nombre', 'Montant total (FCFA)'],
       ...this.situation.map(item => [
@@ -134,6 +141,6 @@ export class SituationDepenseComponent implements OnInit {
       [],
       ['Total général', this.totalGeneral]
     ];
-    downloadCsv(`situation-decaissements-${this.annee}.csv`, rows);
+    downloadCsv(`situation-depenses-${this.annee}.csv`, rows);
   }
 }

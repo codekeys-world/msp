@@ -1,3 +1,5 @@
+import {map} from 'rxjs';
+import {requirePageResponse} from '../../../shared/utils/api-data';
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
@@ -20,13 +22,13 @@ export class AdjointService {
   listerParRole(roleDelegue: string, delegantSlug: string, page = 0, size = 10): Observable<AppResponse<AdjointPage>> {
     return this.http.get<AppResponse<AdjointPage>>(
       `${this.baseUrl}/${encodeURIComponent(roleDelegue)}/${encodeURIComponent(delegantSlug)}?page=${page}&size=${size}`
-    );
+    ).pipe(map(requirePageResponse));
   }
 
   listerActifs(page = 0, size = 10): Observable<AppResponse<AdjointPage>> {
     return this.http.get<AppResponse<AdjointPage>>(
       `${this.baseUrl}/actifs?page=${page}&size=${size}`
-    );
+    ).pipe(map(requirePageResponse));
   }
 
   getActif(roleDelegue: string, delegantSlug: string): Observable<AppResponse<AdjointResponse>> {

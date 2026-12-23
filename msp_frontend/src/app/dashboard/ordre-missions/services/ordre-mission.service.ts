@@ -1,3 +1,5 @@
+import {map} from 'rxjs';
+import {requirePageResponse} from '../../../shared/utils/api-data';
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {environment} from '../../../../environments/environment';
@@ -41,7 +43,7 @@ export class OrdreMissionService {
   ): Observable<AppResponse<PageResponseOrdreMissionResponse>> {
     return this.httpClient.get<AppResponse<PageResponseOrdreMissionResponse>>(
       `${this.baseUrl}?page=${page}&size=${size}&q=${encodeURIComponent(searchTerm)}`
-    );
+    ).pipe(map(requirePageResponse));
   }
 
   getStatistiques(): Observable<AppResponse<OrdreMissionStatistiques>> {

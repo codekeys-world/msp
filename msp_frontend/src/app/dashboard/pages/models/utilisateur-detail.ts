@@ -50,6 +50,9 @@ export interface PageResponse<T> {
   totalPages: number;
 }
 
+/** The export endpoint returns personal data, without family records or permission lists. */
+export type UtilisateurExport = Omit<UtilisateurDetail, 'conjoints' | 'descendants' | 'authorisations'>;
+
 export interface AdherentStatistiques {
   total: number;
   hommes: number;
