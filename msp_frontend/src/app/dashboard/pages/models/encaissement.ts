@@ -1,3 +1,4 @@
+import {formatRecordedAmount} from '../../../shared/utils/api-data';
 export type TypeEncaissement = 'VERSEMENT' | 'DONS_LEG_INTERET';
 
 export interface EncaissementResponse {
@@ -37,7 +38,4 @@ export function libelleTypeEncaissement(type: TypeEncaissement): string {
   return TYPE_ENCAISSEMENT_LIBELLE[type] || type;
 }
 
-export function formatMontant(montant: number | null | undefined): string {
-  if (montant == null) return '0 FCFA';
-  return new Intl.NumberFormat('fr-FR').format(montant) + ' FCFA';
-}
+export const formatMontant = formatRecordedAmount;

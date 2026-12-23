@@ -21,7 +21,14 @@
   </div>
 
   <!-- STATS CARDS -->
+  @if (isLoadingStats()) { <p role="status">Chargement des statistiques du journal…</p> }
+  @if (statsError()) {
+    <div class="alert alert-danger" role="alert">{{ statsError() }}
+      <button type="button" class="btn btn-outline-danger ms-2" (click)="loadStats()">Réessayer</button>
+    </div>
+  }
   @if (stats()) {
+    <p class="text-muted">Indicateurs de l’ensemble du journal. Les filtres ci-dessous s’appliquent à la liste des actions.</p>
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-card__icon stat-card__icon--primary">
@@ -29,7 +36,7 @@
         </div>
         <div class="stat-card__info">
           <span class="stat-card__label">Total des actions</span>
-          <span class="stat-card__value">{{ stats()?.totalActions ?? 0 }}</span>
+          <span class="stat-card__value">{{ stats()?.totalActions ?? '—' }}</span>
         </div>
       </div>
 
@@ -39,7 +46,7 @@
         </div>
         <div class="stat-card__info">
           <span class="stat-card__label">Actions aujourd'hui</span>
-          <span class="stat-card__value">{{ stats()?.actionsAujourdhui ?? 0 }}</span>
+          <span class="stat-card__value">{{ stats()?.actionsAujourdhui ?? '—' }}</span>
         </div>
       </div>
 
@@ -49,7 +56,7 @@
         </div>
         <div class="stat-card__info">
           <span class="stat-card__label">Utilisateurs actifs</span>
-          <span class="stat-card__value">{{ stats()?.totalUtilisateursDistincts ?? 0 }}</span>
+          <span class="stat-card__value">{{ stats()?.totalUtilisateursDistincts ?? '—' }}</span>
         </div>
       </div>
 
@@ -59,7 +66,7 @@
         </div>
         <div class="stat-card__info">
           <span class="stat-card__label">Opérations réussies</span>
-          <span class="stat-card__value text-success">{{ stats()?.totalSucces ?? 0 }}</span>
+          <span class="stat-card__value text-success">{{ stats()?.totalSucces ?? '—' }}</span>
         </div>
       </div>
     </div>
@@ -166,7 +173,7 @@
       <div class="table-card__title">
         <i class="bi bi-list-columns-reverse text-success me-2"></i>
         <span>Journal des activités</span>
-        <span class="badge bg-light text-dark border ms-2">{{ totalElements }} enregistrement(s)</span>
+        <span class="badge bg-light text-dark border ms-2">{{ pageResponse() ? totalElements : '—' }} enregistrement(s)</span>
       </div>
       @if (isLoading()) {
         <div class="table-card__loading">
@@ -182,7 +189,7 @@
         <h5>Chargement du journal d'audit...</h5>
         <p class="text-muted">Récupération des actions réalisées dans le système.</p>
       </div>
-    } @else if (actions.length === 0) {
+    } @else if (!errorMessage() && actions.length === 0) {
       <div class="empty-state py-5">
         <i class="bi bi-clipboard-x display-4 text-muted mb-3"></i>
         <h5>Aucune action trouvée</h5>
@@ -191,7 +198,7 @@
           <i class="bi bi-check-lg me-2" aria-hidden="true"></i>Réinitialiser les filtres
         </button>
       </div>
-    } @else {
+    } @else if (!errorMessage()) {
       <div class="table-responsive">
         <table class="table audit-table align-middle">
           <thead>
@@ -284,10 +291,12 @@
                     <span class="badge-statut badge-statut--success">
                       <i class="bi bi-check-circle-fill me-1"></i>Succès
                     </span>
-                  } @else {
+                  } @else if (action.statut === 'ECHEC') {
                     <span class="badge-statut badge-statut--error">
                       <i class="bi bi-x-circle-fill me-1"></i>Échec
                     </span>
+                  } @else {
+                    <span class="badge bg-secondary">{{ action.statut || 'Non renseigné' }}</span>
                   }
                 </td>
 
@@ -412,10 +421,12 @@
                         <span class="badge-statut badge-statut--success">
                           <i class="bi bi-check-circle-fill me-1"></i>Succès
                         </span>
-                      } @else {
+                      } @else if (selectedActionDetail()?.statut === 'ECHEC') {
                         <span class="badge-statut badge-statut--error">
                           <i class="bi bi-x-circle-fill me-1"></i>Échec
                         </span>
+                      } @else {
+                        <span class="badge bg-secondary">{{ selectedActionDetail()?.statut || 'Non renseigné' }}</span>
                       }
                     </div>
                   </div>

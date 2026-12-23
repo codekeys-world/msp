@@ -134,10 +134,11 @@ export class OrdreMission implements OnInit {
   }
 
   onListOrdreMission(): void {
+    this.listSubscription?.unsubscribe();
     this.isLoading.set(true);
+    this.ordreMissions.set(undefined);
     this.errorMessage.set(null);
 
-    this.listSubscription?.unsubscribe();
     this.listSubscription = this.ordreMissionService.listOrdreMission(this.page(), this.size(), this.activeSearchTerm)
       .pipe(
         takeUntilDestroyed(this.destroyRef),

@@ -36,3 +36,11 @@ application-dev.properties
 
 ### VS Code ###
 .vscode/
+
+### Microsoft Word documents and templates ###
+*.[dD][oO][cC]
+*.[dD][oO][cC][xX]
+*.[dD][oO][cC][mM]
+*.[dD][oO][tT]
+*.[dD][oO][tT][xX]
+*.[dD][oO][tT][mM]

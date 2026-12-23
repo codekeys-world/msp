@@ -43,7 +43,7 @@
       </div>
       <div class="row g-3">
         <div class="col-12 col-md-6 col-xl-4"><div class="detail-field"><span>Nom complet</span><strong>{{ member.prenom }} {{ member.nom }}</strong></div></div>
-        <div class="col-12 col-md-6 col-xl-4"><div class="detail-field"><span>Genre</span><strong>{{ member.genre === 'HOMME' ? 'Homme' : 'Femme' }}</strong></div></div>
+        <div class="col-12 col-md-6 col-xl-4"><div class="detail-field"><span>Genre</span><strong>{{ member.genre === 'HOMME' ? 'Homme' : member.genre === 'FEMME' ? 'Femme' : 'Non renseigné' }}</strong></div></div>
         <div class="col-12 col-md-6 col-xl-4"><div class="detail-field"><span>Date de naissance</span><strong>{{ member.dateNaissance | date:'dd/MM/yyyy' }}</strong></div></div>
         <div class="col-12 col-md-6 col-xl-4"><div class="detail-field"><span>Lieu de naissance</span><strong>{{ member.lieuNaissance }}</strong></div></div>
         <div class="col-12 col-md-6 col-xl-4"><div class="detail-field"><span>Matricule</span><strong>{{ member.matricule }}</strong></div></div>
@@ -203,7 +203,7 @@
                   <span class="family-person-avatar"><i class="fas" [class.fa-heart]="selectedTab() === 'conjoints'"
                     [class.fa-user]="selectedTab() === 'descendants'"></i></span>
                   <div><h3>{{ person.prenom }} {{ person.nom }}</h3>
-                    <span>{{ person.genre === 'HOMME' ? 'Homme' : 'Femme' }}</span></div>
+                    <span>{{ person.genre === 'HOMME' ? 'Homme' : person.genre === 'FEMME' ? 'Femme' : 'Non renseigné' }}</span></div>
                   @if (canManage) {
                     <div class="ms-auto d-flex gap-2">
                       <button class="btn btn-sm btn-outline-success" type="button"

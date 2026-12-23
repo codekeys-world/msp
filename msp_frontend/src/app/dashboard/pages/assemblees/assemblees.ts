@@ -54,6 +54,7 @@ export class Assemblees implements OnInit {
     if (!this.autorise) return;
     this.listRequest?.unsubscribe();
     this.loading.set(true);
+    this.resultats.set(null);
     this.erreur.set('');
     this.listRequest = this.service.list(page, this.recherche.trim()).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false))).subscribe({
       next: r => this.resultats.set(r.donnees.resultat),

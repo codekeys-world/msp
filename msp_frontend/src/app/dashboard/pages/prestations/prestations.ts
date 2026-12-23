@@ -71,6 +71,7 @@ export class Prestations implements OnInit {
     }
     this.listSubscription?.unsubscribe();
     this.isLoading.set(true);
+    this.pageResponse.set(null);
     this.errorMessage.set(null);
     this.listSubscription = this.service.list(this.page(), this.size, this.activeSearchTerm)
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading.set(false)))
@@ -157,6 +158,7 @@ export class Prestations implements OnInit {
   deathLabel(prestation: PrestationResponse): string {
     if (prestation.typePrestation === 'DECES_ADHERENT') return 'Décès de l\'adhérent';
     if (prestation.typePrestation !== 'DECES') return '';
+    if (!prestation.lienDefunt) return 'Lien avec le défunt non renseigné';
     const lien = {
       ADHERENT: 'Adhérent',
       PERE: 'Père',
@@ -164,7 +166,7 @@ export class Prestations implements OnInit {
       EPOUX: 'Époux',
       EPOUSE: 'Épouse',
       ENFANT: 'Enfant'
-    }[prestation.lienDefunt ?? 'ADHERENT'];
+    }[prestation.lienDefunt];
     return prestation.lienDefunt === 'ADHERENT'
       ? 'Décès de l\'adhérent'
       : `Décès de ${lien.toLowerCase()} : ${prestation.prenomDefunt ?? ''} ${prestation.nomDefunt ?? ''}`.trim();
@@ -174,17 +176,18 @@ export class Prestations implements OnInit {
     if (prestation.typeBeneficiaire === 'PERSONNE_DESIGNEE') {
       return `${prestation.prenomBeneficiaire ?? ''} ${prestation.nomBeneficiaire ?? ''} · ${prestation.telephoneBeneficiaire ?? ''}`.trim();
     }
-    return prestation.typeBeneficiaire === 'PARENTS' ? 'Parents de l\'adhérent' : 'Adhérent';
+    return prestation.typeBeneficiaire === 'PARENTS' ? 'Parents de l\'adhérent'
+      : prestation.typeBeneficiaire === 'ADHERENT' ? 'Adhérent' : 'Bénéficiaire non renseigné';
   }
 
   prestationLabel(prestation: PrestationResponse): string {
     if (prestation.statutPrestation === 'NON_ELIGIBLE') return 'Non éligible';
     if (prestation.statutPrestation === 'REMBOURSEMENT_COTISATIONS') {
-      return prestation.montantRemboursement === null
+      return prestation.montantRemboursement == null
         ? 'Remboursement des cotisations'
         : `Remboursement : ${prestation.montantRemboursement.toLocaleString('fr-FR')} FCFA`;
     }
-    return prestation.montantPrestation === null
+    return prestation.montantPrestation == null
       ? 'À définir'
       : `${prestation.montantPrestation.toLocaleString('fr-FR')} FCFA`;
   }

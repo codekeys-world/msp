@@ -85,6 +85,7 @@ export class Profil implements OnInit {
     if (this.isSaving() || this.isSavingPhoto()) return;
     this.errorMessage.set(null);
     this.isLoading.set(true);
+    this.profil.set(null);
     this.profilService.getProfil().pipe(finalize(() => this.isLoading.set(false))).subscribe({
       next: response => {
         const user = response.donnees.resultat;

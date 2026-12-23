@@ -35,6 +35,7 @@ export class CarteMembre implements OnInit {
   readonly isLoading = signal(true);
   readonly isLoadingList = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly listError = signal<string | null>(null);
   readonly searchAdherentQuery = signal('');
 
   // Options de confection
@@ -86,14 +87,16 @@ export class CarteMembre implements OnInit {
 
   loadAdherentsList(preferredSlug: string | null = null): void {
     this.isLoadingList.set(true);
+    this.listError.set(null);
+    this.allAdherents.set([]);
+    this.filteredAdherents.set([]);
     this.adherentService.listAdherents(0, 100).pipe(
       finalize(() => {
         this.isLoadingList.set(false);
-        this.isLoading.set(false);
       })
     ).subscribe({
-      next: (res: any) => {
-        const list: UtilisateurDetail[] = res.donnees.resultat.content || [];
+      next: res => {
+        const list = res.donnees.resultat.content;
         this.allAdherents.set(list);
         this.filteredAdherents.set(list);
 
@@ -106,14 +109,19 @@ export class CarteMembre implements OnInit {
           }
         } else if (list.length > 0) {
           this.selectAdherent(list[0]);
+        } else {
+          this.adherent.set(null);
+          this.isLoading.set(false);
         }
       },
       error: (err: unknown) => {
         console.error("Erreur lors de la récupération des adhérents", err);
+        this.listError.set('Impossible de charger la liste des adhérents.');
         if (preferredSlug) {
           this.loadSingleAdherent(preferredSlug);
         } else {
           this.errorMessage.set("Impossible de charger la liste des adhérents.");
+          this.isLoading.set(false);
         }
       }
     });
@@ -121,6 +129,8 @@ export class CarteMembre implements OnInit {
 
   loadSingleAdherent(slug: string): void {
     this.isLoading.set(true);
+    this.adherent.set(null);
+    this.errorMessage.set(null);
     this.adherentService.getAdherent(slug).pipe(
       finalize(() => this.isLoading.set(false))
     ).subscribe({
@@ -139,6 +149,7 @@ export class CarteMembre implements OnInit {
     this.adherent.set(adherent);
     this.customPhotoUrl.set(null);
     this.errorMessage.set(null);
+    this.isLoading.set(false);
   }
 
   filterAdherents(): void {

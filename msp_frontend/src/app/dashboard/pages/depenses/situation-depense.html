@@ -2,8 +2,9 @@
   <header class="missions-heading">
     <div>
       <span class="missions-heading__eyebrow">Rapport financier</span>
-      <h1>Situation des décaissements</h1>
+      <h1>Situation des dépenses</h1>
       <p>Rapport mensuel des dépenses regroupées par libellé, statut et par mois.</p>
+      <p>Les totaux incluent les dépenses en attente, validées et rejetées, et pas uniquement les montants décaissés.</p>
     </div>
     <div class="d-flex gap-2 align-items-center flex-wrap">
       <button class="btn missions-heading__action" type="button" (click)="telecharger()"
@@ -22,15 +23,12 @@
     <div class="missions-list__heading">
       <div>
         <h2 id="situation-title">Rapport par année</h2>
-        <p>Choisissez l'année pour afficher le rapport des décaissements</p>
+        <p>Choisissez l'année pour afficher le rapport des dépenses</p>
       </div>
       <div class="d-flex align-items-center gap-2">
         <label class="form-label mb-0 fw-semibold" for="annee-select">Année :</label>
-        <select id="annee-select" class="form-select w-auto" [(ngModel)]="annee" (ngModelChange)="changerAnnee()">
-          @for (a of [2026, 2025, 2024, 2023, 2022, 2021, 2020]; track a) {
-            <option [ngValue]="a">{{ a }}</option>
-          }
-        </select>
+        <input id="annee-select" class="form-control" style="width:8rem" type="number" min="1" max="9998" step="1"
+               [(ngModel)]="annee" (change)="changerAnnee()" placeholder="Année du rapport">
       </div>
     </div>
 
@@ -153,7 +151,7 @@
               <tfoot class="table-group-divider">
                 <tr class="fw-bold bg-light">
                   <td class="text-end pe-3">Total :</td>
-                  <td class="text-center">{{ situation.reduce((sum, s) => sum + (s.nombre || 0), 0) }}</td>
+                  <td class="text-center">{{ situation.reduce((sum, s) => sum + s.nombre, 0) }}</td>
                   <td class="text-end text-danger fs-6">{{ formatMontant(totalGeneral) }}</td>
                 </tr>
               </tfoot>

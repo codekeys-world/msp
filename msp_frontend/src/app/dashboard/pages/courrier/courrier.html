@@ -16,7 +16,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
       <div>
         <h2 id="courriers-list-title">Liste des courriers</h2>
-        <p>{{ pageResponse()?.donnees?.resultat?.totalElements ?? 0 }} courrier(s) enregistré(s)</p>
+        <p>{{ pageResponse()?.donnees?.resultat?.totalElements ?? '—' }} courrier(s) enregistré(s)</p>
       </div>
       @if (totalPages > 0) {
         <span class="badge rounded-pill text-bg-success">Page {{ page() + 1 }} / {{ totalPages }}</span>

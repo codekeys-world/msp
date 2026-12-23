@@ -55,7 +55,22 @@ export class Adjoints implements OnInit {
   ];
 
   private utilisateurRole = signal('');
-  private isAdminOrSysadmin = false;
+  isAdminOrSysadmin = false;
+  readonly adherentListLoading = signal(false);
+  readonly adherentListError = signal<string | null>(null);
+
+  estDelegationEnCours(adjoint: AdjointResponse): boolean {
+    const date = new Date();
+    const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return adjoint.estActif && !!adjoint.dateDebut && adjoint.dateDebut <= today && (!adjoint.dateFin || adjoint.dateFin >= today);
+  }
+
+  statutDelegation(adjoint: AdjointResponse): string {
+    if (!adjoint.estActif) return 'Désactivée';
+    if (this.estDelegationEnCours(adjoint)) return 'En cours';
+    if (!adjoint.dateDebut) return 'Date de début non renseignée';
+    return new Date(adjoint.dateDebut + 'T00:00:00') > new Date() ? 'Planifiée' : 'Terminée';
+  }
 
   get rolesDisponibles() {
     if (this.isAdminOrSysadmin) {
@@ -96,6 +111,7 @@ export class Adjoints implements OnInit {
 
   load(): void {
     this.isLoading.set(true);
+    this.pageResponse.set(null);
     this.errorMessage.set(null);
     const role = this.utilisateurRole();
     if (!role) {
@@ -140,8 +156,12 @@ export class Adjoints implements OnInit {
   }
 
   loadAdherents(): void {
+    this.adherentListLoading.set(true);
+    this.adherentListError.set(null);
+    this.adherentList.set([]);
+    this.filteredAdherents.set([]);
     this.adherentService.listAdherents(0, 500, '')
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.adherentListLoading.set(false)))
       .subscribe({
         next: response => {
           const allAdherents = response.donnees.resultat?.content ?? [];
@@ -150,6 +170,7 @@ export class Adjoints implements OnInit {
         },
         error: error => {
           console.error('Erreur lors du chargement des adhérents.', error);
+          this.adherentListError.set('Impossible de charger la liste des adhérents.');
         }
       });
   }

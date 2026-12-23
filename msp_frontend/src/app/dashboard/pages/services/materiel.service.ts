@@ -1,3 +1,5 @@
+import {map} from 'rxjs';
+import {requirePageResponse} from '../../../shared/utils/api-data';
 import {HttpClient} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
 import {Observable} from 'rxjs';
@@ -13,7 +15,7 @@ export class MaterielService {
   lister(page = 0, size = 8, terme = ''): Observable<AppResponse<MaterielPage>> {
     return this.http.get<AppResponse<MaterielPage>>(
       `${this.baseUrl}?page=${page}&size=${size}&q=${encodeURIComponent(terme)}`
-    );
+    ).pipe(map(requirePageResponse));
   }
 
   rechercher(slug: string): Observable<AppResponse<MaterielResponse>> {

@@ -3,7 +3,7 @@ import {Router, RouterLink} from '@angular/router';
 import {finalize, Subscription} from 'rxjs';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {AdherentService} from '../services/adherent.service';
-import {PageResponse, UtilisateurDetail} from '../models/utilisateur-detail';
+import {PageResponse, UtilisateurDetail, UtilisateurExport} from '../models/utilisateur-detail';
 import {AppResponse} from '../../../app-response';
 import {AuthentificationService} from '../../../authentification/services/authentification-service';
 import {SweetAlertService} from '../../../shared/services/sweet-alert.service';
@@ -75,6 +75,7 @@ export class Adherents implements OnInit {
   loadAdherents(): void {
     this.listSubscription?.unsubscribe();
     this.isLoading.set(true);
+    this.adherents.set(null);
     this.errorMessage.set(null);
     this.listSubscription = this.service.listAdherents(this.page(), this.size, this.activeSearchTerm)
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading.set(false))).subscribe({
@@ -169,7 +170,7 @@ export class Adherents implements OnInit {
     });
   }
 
-  private generateExcelFile(data: UtilisateurDetail[]): void {
+  private generateExcelFile(data: UtilisateurExport[]): void {
     const headers = ['Matricule', 'Numéro d\'adhésion', 'Nom', 'Prénom', 'Genre', 'Email', 'Téléphone principal', 'Téléphone secondaire', 'Date de naissance', 'Lieu de naissance', 'Adresse', 'Numéro d\'inscription', 'Père', 'Mère', 'Conjoints', 'Enfants', 'Observations'];
     
     const rows = data.map(adherent => [
@@ -177,18 +178,18 @@ export class Adherents implements OnInit {
       adherent.numeroAdhesion || '',
       adherent.nom || '',
       adherent.prenom || '',
-      adherent.genre === 'HOMME' ? 'Homme' : 'Femme',
+      adherent.genre === 'HOMME' ? 'Homme' : adherent.genre === 'FEMME' ? 'Femme' : 'Non renseigné',
       adherent.email || '',
       adherent.telephonePrincipal || '',
       adherent.telephoneSecondaire || '',
-      adherent.dateNaissance ? new Date(adherent.dateNaissance).toLocaleDateString('fr-FR') : '',
+      adherent.dateNaissance ? adherent.dateNaissance.slice(0, 10).split('-').reverse().join('/') : '',
       adherent.lieuNaissance || '',
       adherent.adresse || '',
       adherent.numeroInscription || '',
       adherent.pere || '',
       adherent.mere || '',
-      (adherent.conjoints?.length ?? 0).toString(),
-      (adherent.descendants?.length ?? 0).toString(),
+      'Non communiqué',
+      'Non communiqué',
       adherent.observations || ''
     ]);
 

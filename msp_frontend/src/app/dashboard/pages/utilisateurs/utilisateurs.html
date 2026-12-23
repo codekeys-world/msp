@@ -20,7 +20,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
         <h2>Liste des utilisateurs</h2>
-        <p>{{ utilisateurs()?.donnees?.resultat?.totalElements ?? 0 }} utilisateur(s) enregistré(s)</p>
+        <p>{{ utilisateurs()?.donnees?.resultat?.totalElements ?? '—' }} utilisateur(s) enregistré(s)</p>
       </div>
       @if (totalPages > 0) {
         <span class="badge rounded-pill text-bg-success">Page {{ page() + 1 }} / {{ totalPages }}</span>
@@ -85,14 +85,16 @@
                   </span>
                 </td>
                 <td>
-                  @if (utilisateur.enabled) {
+                  @if (utilisateur.enabled === true) {
                     <span class="badge bg-success">
                       <i class="bi bi-check-circle me-1"></i>Actif
                     </span>
-                  } @else {
+                  } @else if (utilisateur.enabled === false) {
                     <span class="badge bg-danger">
                       <i class="bi bi-x-circle me-1"></i>Désactivé
                     </span>
+                  } @else {
+                    <span class="badge bg-secondary">Statut non renseigné</span>
                   }
                 </td>
                 <td class="text-end">
@@ -101,7 +103,7 @@
                     [class.btn-outline-success]="!utilisateur.enabled"
                     [class.btn-outline-danger]="utilisateur.enabled"
                     (click)="toggleStatut(utilisateur)"
-                    [disabled]="togglingSlug() === utilisateur.slug"
+                    [disabled]="togglingSlug() === utilisateur.slug || utilisateur.enabled == null"
                     [attr.title]="utilisateur.enabled ? 'Désactiver le compte' : 'Activer le compte'"
                   >
                     @if (togglingSlug() === utilisateur.slug) {

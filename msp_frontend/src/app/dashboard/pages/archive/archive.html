@@ -11,7 +11,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
       <div>
         <h2 id="archive-list-title">Liste des archives</h2>
-        <p>{{ totalElements }} document(s) trouvé(s)</p>
+        <p>{{ pageResponse() ? totalElements : '—' }} document(s) trouvé(s)</p>
       </div>
       @if (totalPages > 0) {
         <span class="badge rounded-pill text-bg-success">Page {{ page() + 1 }} / {{ totalPages }}</span>

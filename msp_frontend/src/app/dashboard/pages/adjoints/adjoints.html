@@ -17,15 +17,17 @@
               <i class="fas fa-id-badge"></i>
             </div>
             <h3>{{ role.label }}</h3>
-            @let actif = adjoints.find(a => a.roleDelegue === role.value && a.estActif);
-            @if (actif) {
+            @let actif = adjoints.find(a => a.roleDelegue === role.value && estDelegationEnCours(a));
+            @if (isLoading()) { <p role="status">Chargement des délégations…</p> }
+            @else if (errorMessage()) { <p class="text-muted">Données indisponibles</p> }
+            @else if (actif) {
               <div class="role-card__adjoint">
-                <span class="role-card__label">Adjoint actuel</span>
+                <span class="role-card__label">Une délégation en cours</span>
                 <strong><i class="fas fa-user-check me-1" aria-hidden="true"></i>{{ actif.adjointNomComplet }}</strong>
                 <small class="text-muted d-block">{{ actif.adjointTelephone }}</small>
               </div>
             } @else {
-              <p class="role-card__empty">Aucun adjoint désigné</p>
+              <p class="role-card__empty">Aucune délégation en cours parmi les résultats affichés</p>
             }
             <button class="btn btn-success btn-sm mt-2" type="button" (click)="openForm(role.value)">
               <i class="fas fa-plus me-1" aria-hidden="true"></i>Désigner un adjoint
@@ -83,10 +85,15 @@
 
                   @if (showAdherentList()) {
                     <div class="adjoint-adherent-list" role="listbox">
-                      @if (filteredAdherents().length === 0) {
+                      @if (adherentListLoading()) { <p role="status">Chargement des adhérents…</p> }
+                      @else if (adherentListError()) {
+                        <p class="text-danger" role="alert">{{ adherentListError() }}</p>
+                        <button type="button" class="btn btn-outline-danger" (click)="loadAdherents()">Réessayer</button>
+                      }
+                      @else if (filteredAdherents().length === 0) {
                         <div class="adjoint-adherent-list__empty">
                           <i class="fas fa-user-slash" aria-hidden="true"></i>
-                          <span>Aucun adhérent trouvé</span>
+                          <span>Aucun adhérent correspondant parmi les résultats chargés</span>
                         </div>
                       } @else {
                         @for (user of filteredAdherents(); track user.slug) {
@@ -159,8 +166,9 @@
     }
 
     <!-- Liste des délégations -->
-    <h2 id="adjoints-list-title" class="mt-4">Historique des délégations</h2>
-    <p class="text-muted">{{ adjoints.length }} délégation(s) enregistrée(s)</p>
+    <h2 id="adjoints-list-title" class="mt-4">{{ isAdminOrSysadmin ? 'Délégations actives' : 'Délégations pour ce rôle' }}</h2>
+    <p class="text-muted">{{ pageResponse()?.donnees?.resultat?.totalElements ?? '—' }} délégation(s) correspondante(s)
+      @if (pageResponse()) { · {{ adjoints.length }} affichée(s) sur cette page }</p>
 
     @if (isLoading()) {
       <div class="adjoints-state" role="status">
@@ -204,11 +212,7 @@
                 <td>{{ adjoint.dateDebut | date:'dd/MM/yyyy' }}</td>
                 <td>{{ adjoint.dateFin ? (adjoint.dateFin | date:'dd/MM/yyyy') : '—' }}</td>
                 <td>
-                  @if (adjoint.estActif) {
-                    <span class="badge text-bg-success">Actif</span>
-                  } @else {
-                    <span class="badge text-bg-secondary">Inactif</span>
-                  }
+                  <span class="badge" [class.text-bg-success]="estDelegationEnCours(adjoint)" [class.text-bg-secondary]="!estDelegationEnCours(adjoint)">{{ statutDelegation(adjoint) }}</span>
                 </td>
                 <td class="text-end">
                   @if (adjoint.estActif) {

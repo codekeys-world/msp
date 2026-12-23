@@ -112,3 +112,10 @@
   .home-manuals { order: 10; margin-bottom: 0 !important; }
   .home-section__heading { align-items: flex-start; flex-direction: column; }
 }
+:host .home-bottom-grid--single { grid-template-columns: 1fr; }
+.activity-item { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: start; }
+.activity-item__icon { grid-row: span 2; }
+.activity-item__details { min-width: 0; overflow-wrap: anywhere; }
+.activity-item__details strong { color: #344b3d; font-size: .85rem; }
+.activity-item__details small { display: block; color: #526259; }
+.activity-item time { grid-column: 2 / -1; font-size: .75rem; color: #526259; }

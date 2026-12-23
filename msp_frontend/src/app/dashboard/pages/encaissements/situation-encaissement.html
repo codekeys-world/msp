@@ -26,11 +26,8 @@
       </div>
       <div class="d-flex align-items-center gap-2">
         <label class="form-label mb-0 fw-semibold" for="annee-select">Année :</label>
-        <select id="annee-select" class="form-select w-auto" [(ngModel)]="annee" (ngModelChange)="changerAnnee()">
-          @for (a of [2026, 2025, 2024, 2023, 2022, 2021, 2020]; track a) {
-            <option [ngValue]="a">{{ a }}</option>
-          }
-        </select>
+        <input id="annee-select" class="form-control" style="width:8rem" type="number" min="1" max="9998" step="1"
+               [(ngModel)]="annee" (change)="changerAnnee()" placeholder="Année du rapport">
       </div>
     </div>
 

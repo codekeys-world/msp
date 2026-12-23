@@ -58,6 +58,11 @@
           </div>
 
           <div class="adherent-selector-list">
+            @if (isLoadingList()) { <p role="status">Chargement de la liste…</p> }
+            @else if (listError()) {
+              <p class="text-danger" role="alert">{{ listError() }}</p>
+              <button type="button" class="btn btn-outline-danger" (click)="loadAdherentsList(adherent()?.slug ?? null)">Réessayer</button>
+            }
             @for (adh of filteredAdherents(); track adh.slug) {
               <button type="button" class="adherent-item-btn"
                       [class.is-active]="adherent()?.slug === adh.slug"
@@ -77,10 +82,10 @@
                   <i class="fas fa-check-circle text-success ms-auto"></i>
                 }
               </button>
-            } @empty {
+            } @empty { @if (!isLoadingList() && !listError()) {
               <div class="text-center py-3 text-muted small">
-                Aucun adhérent ne correspond à la recherche.
-              </div>
+                Aucun adhérent ne correspond à la recherche dans les résultats chargés.
+              </div> }
             }
           </div>
         </section>
@@ -319,7 +324,7 @@
                         </div>
                         <div class="info-row">
                           <span class="info-label">GENRE</span>
-                          <span class="info-value">{{ adherent()!.genre === 'HOMME' ? 'Masculin' : 'Féminin' }}</span>
+                          <span class="info-value">{{ adherent()!.genre === 'HOMME' ? 'Masculin' : adherent()!.genre === 'FEMME' ? 'Féminin' : 'Non renseigné' }}</span>
                         </div>
                       </div>
 

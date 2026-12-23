@@ -1,3 +1,5 @@
+import {map} from 'rxjs';
+import {requirePageResponse} from '../../../shared/utils/api-data';
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
@@ -29,7 +31,7 @@ export class JournalActionService {
     if (dateDebut) params = params.set('dateDebut', dateDebut);
     if (dateFin) params = params.set('dateFin', dateFin);
 
-    return this.http.get<AppResponse<JournalActionPage>>(this.baseUrl, {params});
+    return this.http.get<AppResponse<JournalActionPage>>(this.baseUrl, {params}).pipe(map(requirePageResponse));
   }
 
   get(slug: string): Observable<AppResponse<JournalActionResponse>> {

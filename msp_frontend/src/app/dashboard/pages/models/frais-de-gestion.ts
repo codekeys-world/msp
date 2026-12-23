@@ -1,3 +1,4 @@
+import {formatRecordedAmount} from '../../../shared/utils/api-data';
 export interface FraisDeGestionResponse {
     slug?: string;
     annee?: number;
@@ -25,7 +26,4 @@ export interface FraisDeGestionPage {
     last: boolean;
 }
 
-export function formatMontant(montant: number | undefined | null): string {
-    if (montant == null) return '0 FCFA';
-    return new Intl.NumberFormat('fr-FR').format(montant) + ' FCFA';
-}
+export const formatMontant = formatRecordedAmount;

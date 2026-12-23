@@ -16,7 +16,7 @@
     <div class="materiels-list__heading">
       <div>
         <h2 id="materiels-list-title">Matériels enregistrés</h2>
-        <p>{{ pageResponse()?.donnees?.resultat?.totalElements ?? 0 }} équipement(s) dans l’inventaire</p>
+        <p>{{ pageResponse()?.donnees?.resultat?.totalElements ?? '—' }} équipement(s) dans l’inventaire</p>
       </div>
       @if (totalPages > 0) {
         <span class="materiels-list__page-indicator">Page {{ page() + 1 }} / {{ totalPages }}</span>

@@ -3,7 +3,10 @@
     <div class="home-hero__content">
       <span class="home-hero__eyebrow"><i class="bi bi-sun me-2" aria-hidden="true"></i>Espace de pilotage</span>
       <h1>Tableau de bord</h1>
-      <p>Suivez en un coup d’œil les activités et les indicateurs de gestion.</p>
+      <p>Consultez les données enregistrées dans l’application, selon vos droits d’accès.</p>
+      <button type="button" class="btn btn-light mt-3" [disabled]="isRefreshing()" (click)="actualiser()">
+        <i class="bi bi-arrow-clockwise me-2" aria-hidden="true"></i>{{ isRefreshing() ? 'Chargement des données…' : 'Actualiser les données' }}
+      </button>
     </div>
     <div class="home-hero__ornament" aria-hidden="true"><i class="bi bi-grid-1x2-fill"></i></div>
   </header>
@@ -44,7 +47,7 @@
             {{ adherentStatistiques()?.total ?? '—' }}
           }
         </strong>
-        <span class="overview-card__hint">Membres enregistrés</span>
+        <span class="overview-card__hint">{{ adherentStatsError() ?? 'Membres enregistrés' }}</span>
       </span>
       <i class="bi bi-arrow-up-right overview-card__arrow" aria-hidden="true"></i>
     </a>
@@ -61,7 +64,7 @@
             {{ ordreMissionStatistiques()?.total ?? '—' }}
           }
         </strong>
-        <span class="overview-card__hint">Ordres de mission</span>
+        <span class="overview-card__hint">{{ missionStatsError() ?? 'Ordres de mission' }}</span>
       </span>
       <i class="bi bi-arrow-up-right overview-card__arrow" aria-hidden="true"></i>
     </a>
@@ -78,17 +81,22 @@
             {{ pvStatistiques()?.total ?? '—' }}
           }
         </strong>
-        <span class="overview-card__hint">Documents enregistrés</span>
+        <span class="overview-card__hint">{{ pvStatsError() ?? 'Documents enregistrés' }}</span>
       </span>
       <i class="bi bi-arrow-up-right overview-card__arrow" aria-hidden="true"></i>
     </a>
     }
-    <a class="overview-card" [class.overview-card--static]="!canManageAssemblees" [routerLink]="canManageAssemblees ? '/dashboard/assemblees' : null">
+    <article class="overview-card overview-card--static">
       <span class="overview-card__icon overview-card__icon--assembly"><i class="bi bi-building-fill" aria-hidden="true"></i></span>
-      <span class="overview-card__content"><span class="overview-card__label">Assemblées</span><strong>{{ assembleesLoading() || assembleesError() ? '—' : assembleesTotal() }}</strong><span class="overview-card__hint">Réunions enregistrées</span>
-        @if (assembleesError()) { <button type="button" class="btn btn-sm btn-outline-danger" (click)="$event.preventDefault(); $event.stopPropagation(); chargerStatistiquesAssemblees()">Réessayer</button> }
-      </span>
-    </a>
+      <div class="overview-card__content">
+        @if (canManageAssemblees) { <a class="overview-card__label" routerLink="/dashboard/assemblees">Assemblées</a> }
+        @else { <span class="overview-card__label">Assemblées</span> }
+        <strong>@if (assembleesLoading()) { <span class="spinner-border spinner-border-sm" role="status" aria-label="Chargement des assemblées"></span> }
+          @else { {{ assembleesTotal() ?? '—' }} }</strong>
+        <span class="overview-card__hint">{{ assembleesError() ?? 'Réunions enregistrées' }}</span>
+        @if (assembleesError()) { <button type="button" class="btn btn-sm btn-outline-danger" (click)="chargerStatistiquesAssemblees()">Réessayer</button> }
+      </div>
+    </article>
     @if (canViewCourrierStats) {
     <a class="overview-card" routerLink="/dashboard/courrier">
       <span class="overview-card__icon overview-card__icon--mail"><i class="bi bi-envelope-paper-fill" aria-hidden="true"></i></span>
@@ -101,7 +109,7 @@
             {{ courrierStatistiques()?.total ?? '—' }}
           }
         </strong>
-        <span class="overview-card__hint">Courriers enregistrés</span>
+        <span class="overview-card__hint">{{ courrierStatsError() ?? 'Courriers enregistrés' }}</span>
       </span>
       <i class="bi bi-arrow-up-right overview-card__arrow" aria-hidden="true"></i>
     </a>
@@ -118,7 +126,7 @@
             {{ plainteStatistiques()?.total ?? '—' }}
           }
         </strong>
-        <span class="overview-card__hint">Dossiers déclarés</span>
+        <span class="overview-card__hint">{{ plainteStatsError() ?? 'Dossiers déclarés' }}</span>
       </span>
       <i class="bi bi-arrow-up-right overview-card__arrow" aria-hidden="true"></i>
     </a>
@@ -285,53 +293,75 @@
   </section>
   }
 
-  @if (canViewAdherentStats || canViewMissionStats || canViewPvStats || canViewCourrierStats || canViewPlainteStats) {
-  <section class="home-bottom-grid">
+  @if (hasStats || canViewJournal || hasQuickActions) {
+  <section class="home-bottom-grid" [class.home-bottom-grid--single]="!canViewJournal">
+    @if (canViewJournal) {
     <article class="home-panel home-activity">
       <header class="home-panel__heading">
-        <div><span class="home-panel__eyebrow">Suivi</span><h2>Activités récentes</h2></div>
-        <span class="home-today"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Aujourd’hui</span>
+        <div><span class="home-panel__eyebrow">Journal du système</span><h2>Activités récentes</h2></div>
+        <a class="home-section__link" routerLink="/dashboard/journal-actions">Voir le journal</a>
       </header>
-      <div class="activity-list">
-        @if (canViewAdherentStats) {
-        <div class="activity-item"><span class="activity-item__icon activity-item__icon--members"><i class="bi bi-people" aria-hidden="true"></i></span><span class="activity-item__name">Adhérents inscrits</span><strong class="text-success">{{ isLoadingAdherentStats() ? '—' : (adherentStatistiques()?.total ?? '—') }}</strong></div>
-        }
-        <div class="activity-item"><span class="activity-item__icon activity-item__icon--mission"><i class="bi bi-airplane" aria-hidden="true"></i></span><span class="activity-item__name">Ordre de mission #67 approuvé</span><span class="badge text-bg-success">Approuvé</span><small>Il y a 15 min</small></div>
-        <div class="activity-item"><span class="activity-item__icon activity-item__icon--pv"><i class="bi bi-clipboard-check" aria-hidden="true"></i></span><span class="activity-item__name">PV de réunion enregistré</span><span class="badge text-bg-info">Enregistré</span><small>Il y a 1h</small></div>
-        <div class="activity-item"><span class="activity-item__icon activity-item__icon--mail"><i class="bi bi-envelope" aria-hidden="true"></i></span><span class="activity-item__name">Courrier reçu enregistré</span><span class="badge text-bg-warning">Reçu</span><small>Il y a 2h</small></div>
-        <div class="activity-item"><span class="activity-item__icon activity-item__icon--complaint"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span><span class="activity-item__name">Plainte traitée</span><span class="badge text-bg-success">Traité</span><small>Il y a 3h</small></div>
-        <div class="activity-item"><span class="activity-item__icon activity-item__icon--control"><i class="bi bi-shield-check" aria-hidden="true"></i></span><span class="activity-item__name">Contrôle interne terminé</span><span class="badge text-bg-info">Terminé</span><small>Il y a 5h</small></div>
-      </div>
+      @if (activitesLoading()) { <p role="status">Chargement des dernières activités…</p> }
+      @else if (activitesError()) {
+        <p class="text-danger" role="alert">{{ activitesError() }}</p>
+        <button type="button" class="btn btn-outline-danger" (click)="chargerActivites()">Réessayer</button>
+      } @else {
+        <div class="activity-list">
+          @for (activite of activites(); track activite.slug) {
+            <div class="activity-item">
+              <span class="activity-item__icon activity-item__icon--control"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+              <div class="activity-item__details"><strong>{{ activite.action }}</strong>
+                <small>{{ activite.nomComplet }}@if (activite.module) { · {{ activite.module }} }</small>
+              </div>
+              <span class="badge" [class.text-bg-success]="activite.statut === 'SUCCES'" [class.text-bg-danger]="activite.statut === 'ECHEC'" [class.text-bg-secondary]="activite.statut !== 'SUCCES' && activite.statut !== 'ECHEC'">
+                {{ activite.statut === 'SUCCES' ? 'Réussie' : activite.statut === 'ECHEC' ? 'Échec' : activite.statut }}
+              </span>
+              <time [attr.datetime]="activite.dateAction">{{ activite.dateAction | date:'dd/MM/yyyy HH:mm' }}</time>
+            </div>
+          } @empty { <p class="text-muted mb-0">Aucune activité enregistrée dans le journal.</p> }
+        </div>
+      }
     </article>
+    }
 
     <div class="home-side-panels">
+      @if (hasStats) {
       <article class="home-panel home-monthly">
         <header class="home-panel__heading">
-          <div><span class="home-panel__eyebrow">Indicateurs</span><h2>Statistiques mensuelles</h2></div>
+          <div><span class="home-panel__eyebrow">Indicateurs</span><h2>Indicateurs globaux</h2></div>
           <span class="home-monthly__icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
         </header>
+        <p class="text-muted small">Calculés sur l’ensemble des enregistrements, toutes périodes confondues.</p>
         <div class="progress-stat">
           @if (canViewAdherentStats) {
-          <div class="progress-stat__heading"><span>Adhérentes</span><strong>{{ isLoadingAdherentStats() ? '—' : femaleAdherentRate() + '%' }}</strong></div>
+          <div class="progress-stat__heading"><span>Part des adhérentes</span><strong>{{ isLoadingAdherentStats() ? 'Chargement…' : adherentStatsError() ? 'Indisponible' : femaleAdherentRate() === null ? 'Sans données' : femaleAdherentRate() + ' %' }}</strong></div>
+          @if (femaleAdherentRate() !== null) {
           <div class="progress progress-stat__track" role="progressbar" aria-label="Part des adhérentes" [attr.aria-valuenow]="femaleAdherentRate()" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" [style.width.%]="femaleAdherentRate()"></div></div>
           }
+          }
           @if (canViewMissionStats) {
-          <div class="progress-stat__heading"><span>Missions complétées</span><strong>{{ isLoadingMissionStats() ? '—' : missionCompletionRate() + '%' }}</strong></div>
+          <div class="progress-stat__heading"><span>Missions terminées</span><strong>{{ isLoadingMissionStats() ? 'Chargement…' : missionStatsError() ? 'Indisponible' : missionCompletionRate() === null ? 'Sans données' : missionCompletionRate() + ' %' }}</strong></div>
+          @if (missionCompletionRate() !== null) {
           <div class="progress progress-stat__track" role="progressbar" aria-label="Missions terminées" [attr.aria-valuenow]="missionCompletionRate()" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-primary" [style.width.%]="missionCompletionRate()"></div></div>
           }
+          }
           @if (canViewCourrierStats) {
-          <div class="progress-stat__heading"><span>Courriers traités</span><strong>{{ isLoadingCourrierStats() ? '—' : courrierTreatmentRate() + '%' }}</strong></div>
+          <div class="progress-stat__heading"><span>Courriers traités</span><strong>{{ isLoadingCourrierStats() ? 'Chargement…' : courrierStatsError() ? 'Indisponible' : courrierTreatmentRate() === null ? 'Sans données' : courrierTreatmentRate() + ' %' }}</strong></div>
+          @if (courrierTreatmentRate() !== null) {
           <div class="progress progress-stat__track" role="progressbar" aria-label="Courriers traités" [attr.aria-valuenow]="courrierTreatmentRate()" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-info" [style.width.%]="courrierTreatmentRate()"></div></div>
           }
+          }
           @if (canViewPlainteStats) {
-          <div class="progress-stat__heading"><span>Plaintes traitées</span><strong>{{ isLoadingPlainteStats() ? '—' : plainteTreatmentRate() + '%' }}</strong></div>
+          <div class="progress-stat__heading"><span>Plaintes traitées</span><strong>{{ isLoadingPlainteStats() ? 'Chargement…' : plainteStatsError() ? 'Indisponible' : plainteTreatmentRate() === null ? 'Sans données' : plainteTreatmentRate() + ' %' }}</strong></div>
+          @if (plainteTreatmentRate() !== null) {
           <div class="progress progress-stat__track" role="progressbar" aria-label="Plaintes traitées" [attr.aria-valuenow]="plainteTreatmentRate()" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-warning" [style.width.%]="plainteTreatmentRate()"></div></div>
           }
-          <div class="progress-stat__heading"><span>Contrôles effectués</span><strong>40%</strong></div>
-          <div class="progress progress-stat__track" role="progressbar" aria-label="Contrôles effectués" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-secondary" style="width:40%"></div></div>
+          }
         </div>
       </article>
 
+      }
+      @if (hasQuickActions) {
       <article class="home-panel home-quick-actions">
         <header class="home-panel__heading">
           <div><span class="home-panel__eyebrow">Raccourcis</span><h2>Actions rapides</h2></div>
@@ -350,9 +380,12 @@
           @if (canAddCourrier) {
             <a routerLink="/dashboard/nouveau-courrier"><i class="bi bi-envelope-plus" aria-hidden="true"></i><span>Nouveau courrier</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
           }
+          @if (canViewEncaissementReport) {
           <a routerLink="/dashboard/situation-encaissements"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Rapport des encaissements</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          }
         </div>
       </article>
+      }
     </div>
   </section>
   }

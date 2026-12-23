@@ -68,7 +68,7 @@ export class DocumentViewer implements OnDestroy {
       return true;
     }
     if (!this.documentData) {
-      this.errorMessage.set('Aucun fichier disponible pour cet ordre de mission.');
+      this.errorMessage.set('Le contenu de ce document est indisponible.');
       return false;
     }
 
@@ -89,7 +89,7 @@ export class DocumentViewer implements OnDestroy {
       this.errorMessage.set(null);
       return true;
     } catch (error) {
-      console.error('Impossible de décoder le document de mission.', error);
+      console.error('Impossible de décoder le document.', error);
       this.errorMessage.set('Le document est illisible ou son format est invalide.');
       return false;
     }

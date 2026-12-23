@@ -34,6 +34,14 @@ input, textarea, select { max-width: 100%; }
 .form-control::placeholder { color: #596b62; opacity: 1; }
 .text-muted, .text-secondary { color: #526259 !important; }
 .text-white-50 { color: #fff !important; opacity: .9; }
+.alert-danger .btn-outline-danger {
+  --bs-btn-color: #842029;
+  --bs-btn-border-color: #842029;
+  --bs-btn-hover-bg: #842029;
+  --bs-btn-hover-border-color: #842029;
+  --bs-btn-active-bg: #842029;
+  --bs-btn-active-border-color: #842029;
+}
 .dashboard-theme .sidebar-section,
 .dashboard-theme .sidebar-brand small { color: #fff; opacity: .9; }
 .dashboard-theme .sidebar .nav-link { color: #fff; }

@@ -1,3 +1,4 @@
+import {formatRecordedAmount} from '../../../shared/utils/api-data';
 export enum StatutDepense {
     EN_ATTENTE = 'EN_ATTENTE',
     VALIDEE = 'VALIDEE',
@@ -33,10 +34,7 @@ export interface DepensePage {
     last: boolean;
 }
 
-export function formatMontant(montant: number | undefined | null): string {
-    if (montant == null) return '0 FCFA';
-    return new Intl.NumberFormat('fr-FR').format(montant) + ' FCFA';
-}
+export const formatMontant = formatRecordedAmount;
 
 export function libelleStatut(statut: StatutDepense | undefined | null): string {
     switch (statut) {

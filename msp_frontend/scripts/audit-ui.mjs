@@ -1,5 +1,5 @@
 import {startPreview} from './preview-server.mjs';
-import {chromium} from '@playwright/test';
+import {chromium, expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {readFile, readdir, mkdir, writeFile} from 'node:fs/promises';
 
@@ -32,6 +32,17 @@ try {
     await context.route('**/api/v1/**', async route => {
       const p = new URL(route.request().url()).pathname;
       let result = {content:[],number:0,size:8,totalPages:0,totalElements:0,first:true,last:true,total:0,hommes:0,femmes:0};
+      const statistics = {
+        '/api/v1/journal-actions/statistiques': {totalActions:1,actionsAujourdhui:0,totalUtilisateursDistincts:1,totalSucces:1,totalEchecs:0},
+        '/api/v1/adherents/statistiques': {total:1,hommes:0,femmes:1},
+        '/api/v1/ordre-missions/statistiques': {total:2,enAttenteValidation:1,approuvees:1,refusees:0,enCours:0,terminees:1},
+        '/api/v1/pvs/statistiques': {total:1,enAttenteValidation:0,approuves:1,refuses:0},
+        '/api/v1/courriers/statistiques': {total:1,courriersArrives:1,courriersDepart:0,enAttente:0,traites:1,refuses:0},
+        '/api/v1/plaintes/statistiques': {total:1,enAttente:1,traitees:0,refusees:0},
+        '/api/v1/assemblees/statistiques': {total:1},
+      };
+      if (statistics[p]) return route.fulfill({json:{donnees:{resultat:statistics[p]},status:'OK',statusCode:200,message:''}});
+      if (p === '/api/v1/journal-actions') result={...result,content:[{slug:'audit-action',action:'Modification des informations personnelles du compte de démonstration',nomComplet:'Aminata TRAORÉ',module:'ADHERENTS',statut:'SUCCES',dateAction:'2026-11-22T10:15:00'}],totalElements:1,totalPages:1};
       if (/situation|roles|autorisations|authorisations|manuels/.test(p)) result=[];
       else if (/profil|adherents\/(audit|me)$/.test(p)) result=member;
       else if (/\/adherents$/.test(p)) result={...result,content:[member],totalElements:1,totalPages:1};
@@ -63,12 +74,21 @@ try {
       page.off('pageerror',listener);
     }
     await page.goto('http://127.0.0.1:4173/');
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready);
     await page.screenshot({path:`reports/home-${width}.png`,fullPage:true});
     await page.goto('http://127.0.0.1:4173/dashboard/home');
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready);
     await page.screenshot({path:`reports/dashboard-${width}.png`,fullPage:true});
+    await page.locator('.home-bottom-grid').screenshot({path:`reports/dashboard-indicators-${width}.png`});
     if(width===360){
       await page.getByRole('button',{name:'Ouvrir ou fermer le menu'}).click();
-      if(await page.getByRole('button',{name:'Ouvrir ou fermer le menu'}).getAttribute('aria-expanded')!=='true') failures.push({test:'Menu mobile'});
+      try {
+        await expect(page.getByRole('button',{name:'Ouvrir ou fermer le menu'})).toHaveAttribute('aria-expanded','true');
+      } catch {
+        failures.push({test:'Menu mobile'});
+      }
       await page.keyboard.press('Escape');
     }
     await context.close();
@@ -77,9 +97,11 @@ try {
   await consent.goto('http://127.0.0.1:4173/confidentialite');
   await consent.getByRole('button',{name:'Continuer sans accepter'}).click();
   await consent.reload();
-  if(await consent.locator('.cookie-banner').count()) failures.push({test:'Mémorisation du refus'});
-  await consent.getByRole('button',{name:'Modifier mes préférences de cookies'}).click();
+  if(await consent.locator('.cookie-banner, .cookie-settings').count()) failures.push({test:'Disparition des cookies après refus'});
+  await consent.getByRole('button',{name:'Modifier mes préférences',exact:true}).click();
   await consent.getByRole('button',{name:'Tout accepter',exact:true}).click();
+  await consent.reload();
+  if(await consent.locator('.cookie-banner, .cookie-settings').count()) failures.push({test:'Disparition des cookies après acceptation'});
   await writeFile('reports/ui-audit.json',JSON.stringify({note:'Données API simulées ; aucun test de charge backend.',results,failures},null,2));
   console.log(JSON.stringify({pages:results.length,failures},null,2));
   if (failures.length) process.exitCode = 1;

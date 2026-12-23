@@ -1,7 +1,11 @@
-import {Component, computed, inject, OnInit, signal} from '@angular/core';
+import {Component, computed, inject, OnInit, signal, WritableSignal} from '@angular/core';
+import {DatePipe} from '@angular/common';
 import {DestroyRef} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {finalize} from 'rxjs';
+import {finalize, Observable} from 'rxjs';
+import {AppResponse} from '../../../app-response';
+import {JournalActionService} from '../services/journal-action.service';
+import {JournalActionResponse} from '../models/journal-action';
 import {Manuel, ManuelService} from '../services/manuel.service';
 import {RouterLink} from '@angular/router';
 import {OrdreMissionService} from '../../ordre-missions/services/ordre-mission.service';
@@ -19,7 +23,7 @@ import {AssembleeService} from '../services/assemblee.service';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -28,16 +32,21 @@ export class Home implements OnInit {
   readonly canManageAssemblees = inject(AuthentificationService).canManageAssemblees();
   readonly assembleesTotal = signal<number | null>(null);
   readonly assembleesLoading = signal(false);
-  readonly assembleesError = signal(false);
+  readonly assembleesError = signal<string | null>(null);
 
   chargerStatistiquesAssemblees(): void {
+    if (this.assembleesLoading()) return;
     this.assembleesLoading.set(true);
-    this.assembleesError.set(false);
-    this.assembleeService.statistiques().pipe(
-      takeUntilDestroyed(this.destroyRef), finalize(() => this.assembleesLoading.set(false))
-    ).subscribe({
-      next: r => this.assembleesTotal.set(r.donnees.resultat.total),
-      error: () => this.assembleesError.set(true)
+    this.assembleesError.set(null);
+    this.assembleesTotal.set(null);
+    this.assembleeService.statistiques().pipe(takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.assembleesLoading.set(false))).subscribe({
+      next: response => {
+        const total = response?.donnees?.resultat?.total;
+        if (Number.isSafeInteger(total) && total >= 0) this.assembleesTotal.set(total);
+        else this.assembleesError.set('Statistiques des assemblées indisponibles.');
+      },
+      error: () => this.assembleesError.set('Impossible de charger les statistiques des assemblées.'),
     });
   }
   private readonly ordreMissionService = inject(OrdreMissionService);
@@ -57,46 +66,52 @@ export class Home implements OnInit {
   readonly canAddCourrier = this.auth.hasRole('AJOUTER_COURRIER') === true;
   readonly canCreateOrdreMission = this.auth.hasRole('AJOUTER_ORDRE_MISSION') === true;
   readonly canCreatePv = this.auth.hasRole('AJOUTER_PV') === true;
+  readonly canViewJournal = ['LISTER_JOURNAL_ACTION', 'CONSULTER_JOURNAL_ACTION', 'ROLE_COMMISSION_CONTROLE', 'ROLE_ADMINISTRATEUR', 'ROLE_SYSADMIN']
+    .some(role => this.auth.hasRole(role) === true);
+  readonly canViewEncaissementReport = this.auth.hasRole('LISTER_ENCAISSEMENT') === true;
+  readonly hasStats = this.canViewAdherentStats || this.canViewMissionStats || this.canViewPvStats || this.canViewCourrierStats || this.canViewPlainteStats;
+  readonly hasQuickActions = this.canCreateAdherents || this.canCreateOrdreMission || this.canCreatePv || this.canAddCourrier || this.canViewEncaissementReport;
   adherentStatistiques = signal<AdherentStatistiques | null>(null);
-  isLoadingAdherentStats = signal(true);
+  isLoadingAdherentStats = signal(false);
   adherentStatsError = signal<string | null>(null);
   ordreMissionStatistiques = signal<OrdreMissionStatistiques | null>(null);
-  isLoadingMissionStats = signal(true);
+  isLoadingMissionStats = signal(false);
   missionStatsError = signal<string | null>(null);
   pvStatistiques = signal<PvStatistiques | null>(null);
-  isLoadingPvStats = signal(true);
+  isLoadingPvStats = signal(false);
   pvStatsError = signal<string | null>(null);
   courrierStatistiques = signal<CourrierStatistiques | null>(null);
-  isLoadingCourrierStats = signal(true);
+  isLoadingCourrierStats = signal(false);
   courrierStatsError = signal<string | null>(null);
   plainteStatistiques = signal<PlainteStatistiques | null>(null);
-  isLoadingPlainteStats = signal(true);
+  isLoadingPlainteStats = signal(false);
   plainteStatsError = signal<string | null>(null);
   missionCompletionRate = computed(() => {
     const statistiques = this.ordreMissionStatistiques();
-    if (!statistiques || statistiques.total === 0) {
-      return 0;
-    }
-    return Math.round((statistiques.terminees / statistiques.total) * 100);
+    return statistiques ? this.taux(statistiques.terminees, statistiques.total) : null;
   });
   femaleAdherentRate = computed(() => {
     const statistiques = this.adherentStatistiques();
-    if (!statistiques || statistiques.total === 0) return 0;
-    return Math.round((statistiques.femmes / statistiques.total) * 100);
+    return statistiques ? this.taux(statistiques.femmes, statistiques.total) : null;
   });
   courrierTreatmentRate = computed(() => {
     const statistiques = this.courrierStatistiques();
-    if (!statistiques || statistiques.total === 0) return 0;
-    return Math.round((statistiques.traites / statistiques.total) * 100);
+    return statistiques ? this.taux(statistiques.traites, statistiques.total) : null;
   });
   plainteTreatmentRate = computed(() => {
     const statistiques = this.plainteStatistiques();
-    if (!statistiques || statistiques.total === 0) return 0;
-    return Math.round((statistiques.traitees / statistiques.total) * 100);
+    return statistiques ? this.taux(statistiques.traitees, statistiques.total) : null;
   });
 
   private readonly manuelService = inject(ManuelService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly journalService = inject(JournalActionService);
+  readonly activites = signal<JournalActionResponse[]>([]);
+  readonly activitesLoading = signal(false);
+  readonly activitesError = signal<string | null>(null);
+  readonly isRefreshing = computed(() => this.assembleesLoading() || this.isLoadingAdherentStats()
+    || this.isLoadingMissionStats() || this.isLoadingPvStats() || this.isLoadingCourrierStats()
+    || this.isLoadingPlainteStats() || this.activitesLoading());
   readonly manuels = signal<Manuel[]>([]);
   readonly manuelsLoading = signal(true);
   readonly manuelsError = signal<string | null>(null);
@@ -132,92 +147,91 @@ export class Home implements OnInit {
   }
 
   ngOnInit(): void {
-    this.chargerStatistiquesAssemblees();
     this.chargerManuels();
+    this.actualiser();
+  }
+
+  actualiser(): void {
+    if (this.isRefreshing()) return;
+    this.chargerStatistiquesAssemblees();
     this.chargerStatistiquesOrdreMission();
     this.chargerStatistiquesAdherents();
     this.chargerStatistiquesPv();
     this.chargerStatistiquesCourriers();
     this.chargerStatistiquesPlaintes();
+    this.chargerActivites();
+  }
+
+  chargerActivites(): void {
+    if (!this.canViewJournal || this.activitesLoading()) return;
+    this.activitesLoading.set(true);
+    this.activitesError.set(null);
+    this.activites.set([]);
+    this.journalService.list(0, 6).pipe(takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.activitesLoading.set(false))).subscribe({
+      next: response => {
+        const content = response?.donnees?.resultat?.content;
+        if (Array.isArray(content)) this.activites.set(content);
+        else this.activitesError.set('Le journal des activités est indisponible.');
+      },
+      error: () => this.activitesError.set('Impossible de charger les dernières activités.'),
+    });
   }
 
   chargerStatistiquesPlaintes(): void {
-    this.isLoadingPlainteStats.set(true);
-    this.plainteStatsError.set(null);
-    this.plainteService.getStatistiquesPubliques().subscribe({
-      next: response => {
-        this.plainteStatistiques.set(response.donnees.resultat);
-        this.isLoadingPlainteStats.set(false);
-      },
-      error: (error: unknown) => {
-        console.error('Erreur lors du chargement des statistiques des plaintes.', error);
-        this.plainteStatsError.set('Statistiques des plaintes indisponibles.');
-        this.isLoadingPlainteStats.set(false);
-      }
-    });
+    if (!this.canViewPlainteStats) return;
+    this.chargerStatistiques(this.plainteService.getStatistiques(), this.plainteStatistiques,
+      this.isLoadingPlainteStats, this.plainteStatsError, ['total', 'enAttente', 'traitees', 'refusees'],
+      'Statistiques des plaintes indisponibles.');
   }
 
   chargerStatistiquesCourriers(): void {
-    this.isLoadingCourrierStats.set(true);
-    this.courrierStatsError.set(null);
-    this.courrierService.getStatistiquesPubliques().subscribe({
-      next: response => {
-        this.courrierStatistiques.set(response.donnees.resultat);
-        this.isLoadingCourrierStats.set(false);
-      },
-      error: (error: unknown) => {
-        console.error('Erreur lors du chargement des statistiques des courriers.', error);
-        this.courrierStatsError.set('Statistiques des courriers indisponibles.');
-        this.isLoadingCourrierStats.set(false);
-      }
-    });
+    if (!this.canViewCourrierStats) return;
+    this.chargerStatistiques(this.courrierService.getStatistiques(), this.courrierStatistiques,
+      this.isLoadingCourrierStats, this.courrierStatsError, ['total', 'courriersArrives', 'courriersDepart', 'enAttente', 'traites', 'refuses'],
+      'Statistiques des courriers indisponibles.');
   }
 
   chargerStatistiquesPv(): void {
-    this.isLoadingPvStats.set(true);
-    this.pvStatsError.set(null);
-    this.pvService.getStatistiquesPubliques().subscribe({
-      next: response => {
-        this.pvStatistiques.set(response.donnees.resultat);
-        this.isLoadingPvStats.set(false);
-      },
-      error: (error: unknown) => {
-        console.error('Erreur lors du chargement des statistiques des procès-verbaux.', error);
-        this.pvStatsError.set('Statistiques des procès-verbaux indisponibles.');
-        this.isLoadingPvStats.set(false);
-      }
-    });
+    if (!this.canViewPvStats) return;
+    this.chargerStatistiques(this.pvService.getStatistiques(), this.pvStatistiques,
+      this.isLoadingPvStats, this.pvStatsError, ['total', 'enAttenteValidation', 'approuves', 'refuses'],
+      'Statistiques des procès-verbaux indisponibles.');
   }
 
   chargerStatistiquesAdherents(): void {
-    this.isLoadingAdherentStats.set(true);
-    this.adherentStatsError.set(null);
-    this.adherentService.getStatistiquesPubliques().subscribe({
-      next: response => {
-        this.adherentStatistiques.set(response.donnees.resultat);
-        this.isLoadingAdherentStats.set(false);
-      },
-      error: (error: unknown) => {
-        console.error('Erreur lors du chargement des statistiques des adhérents.', error);
-        this.adherentStatsError.set('Statistiques des adhérents indisponibles.');
-        this.isLoadingAdherentStats.set(false);
-      }
-    });
+    if (!this.canViewAdherentStats) return;
+    this.chargerStatistiques(this.adherentService.getStatistiques(), this.adherentStatistiques,
+      this.isLoadingAdherentStats, this.adherentStatsError, ['total', 'hommes', 'femmes'],
+      'Statistiques des adhérents indisponibles.');
   }
 
   chargerStatistiquesOrdreMission(): void {
-    this.isLoadingMissionStats.set(true);
-    this.missionStatsError.set(null);
-    this.ordreMissionService.getStatistiquesPubliques().subscribe({
+    if (!this.canViewMissionStats) return;
+    this.chargerStatistiques(this.ordreMissionService.getStatistiques(), this.ordreMissionStatistiques,
+      this.isLoadingMissionStats, this.missionStatsError, ['total', 'enAttenteValidation', 'approuvees', 'refusees', 'enCours', 'terminees'],
+      'Statistiques des missions indisponibles.');
+  }
+
+  private taux(part: number, total: number): number | null {
+    if (!Number.isSafeInteger(part) || !Number.isSafeInteger(total) || total <= 0 || part < 0 || part > total) return null;
+    return Math.round(part / total * 100);
+  }
+
+  private chargerStatistiques<T extends object>(request: Observable<AppResponse<T>>, data: WritableSignal<T | null>,
+      loading: WritableSignal<boolean>, error: WritableSignal<string | null>, fields: (keyof T)[], message: string): void {
+    if (loading()) return;
+    loading.set(true);
+    data.set(null);
+    error.set(null);
+    request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => loading.set(false))).subscribe({
       next: response => {
-        this.ordreMissionStatistiques.set(response.donnees.resultat);
-        this.isLoadingMissionStats.set(false);
+        const result = response?.donnees?.resultat;
+        if (result && fields.every(field => Number.isSafeInteger(result[field]) && Number(result[field]) >= 0)) {
+          data.set(result);
+        } else error.set(message);
       },
-      error: (error: unknown) => {
-        console.error('Erreur lors du chargement des statistiques des ordres de mission.', error);
-        this.missionStatsError.set('Statistiques des missions indisponibles.');
-        this.isLoadingMissionStats.set(false);
-      }
+      error: () => error.set(message),
     });
   }
 }

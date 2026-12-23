@@ -46,7 +46,7 @@
     </header>
     <section class="assemblees-list" aria-labelledby="assemblees-list-title">
       <div class="assemblees-list__heading">
-        <div><h2 id="assemblees-list-title">Assemblées enregistrées</h2><p>{{ resultats()?.totalElements ?? 0 }} réunion(s) enregistrée(s)</p></div>
+        <div><h2 id="assemblees-list-title">Assemblées enregistrées</h2><p>{{ resultats()?.totalElements ?? '—' }} réunion(s) enregistrée(s)</p></div>
         @if (resultats(); as page) { @if (page.totalPages > 0) { <span class="assemblees-list__page-indicator">Page {{ page.number + 1 }} / {{ page.totalPages }}</span> } }
       </div>
       <form class="assemblees-search input-group mb-4" role="search" (submit)="$event.preventDefault(); charger()">

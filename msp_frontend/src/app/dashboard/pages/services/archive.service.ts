@@ -1,3 +1,5 @@
+import {map} from 'rxjs';
+import {requirePageResponse} from '../../../shared/utils/api-data';
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
@@ -13,7 +15,7 @@ export class ArchiveService {
   list(page = 0, size = 8, searchTerm = '', type = ''): Observable<AppResponse<ArchivePage>> {
     const params: string[] = [`page=${page}`, `size=${size}`, `q=${encodeURIComponent(searchTerm)}`];
     if (type) params.push(`type=${type}`);
-    return this.http.get<AppResponse<ArchivePage>>(`${this.baseUrl}?${params.join('&')}`);
+    return this.http.get<AppResponse<ArchivePage>>(`${this.baseUrl}?${params.join('&')}`).pipe(map(requirePageResponse));
   }
 
   get(id: number): Observable<AppResponse<ArchiveResponse>> {

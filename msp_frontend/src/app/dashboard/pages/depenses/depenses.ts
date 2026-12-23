@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
@@ -20,6 +20,7 @@ import { AppResponse } from '../../../app-response';
     styleUrl: './depenses.scss'
 })
 export class DepensesComponent implements OnInit {
+    private listSubscription?: Subscription;
     private readonly depenseService = inject(DepenseService);
     private readonly fraisDeGestionService = inject(FraisDeGestionService);
     private readonly authentificationService = inject(AuthentificationService);
@@ -34,7 +35,7 @@ export class DepensesComponent implements OnInit {
     size = 8;
     terme = '';
     totalPages = 0;
-    totalElements = 0;
+    totalElements: number | null = null;
     premierePage = true;
     dernierePage = false;
     errorMessage = '';
@@ -72,14 +73,18 @@ export class DepensesComponent implements OnInit {
     }
 
     charger(): void {
+        this.listSubscription?.unsubscribe();
         this.loading = true;
+        this.depenses = [];
+        this.totalElements = null;
+        this.totalPages = 0;
         this.errorMessage = '';
         this.changeDetector.markForCheck();
         const obs$ = this.fraisDeGestionSlug
             ? this.depenseService.listerParFraisDeGestion(this.fraisDeGestionSlug, this.page, this.size, this.terme)
             : this.depenseService.lister(this.page, this.size, this.terme);
 
-        obs$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        this.listSubscription = obs$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
             next: (response: AppResponse<DepensePage>) => {
                 const resultat = response.donnees?.resultat;
                 this.depenses = resultat?.content ?? [];
